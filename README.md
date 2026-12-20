@@ -20,6 +20,8 @@ The overall figure includes all six contract categories. The table breaks out B2
 
 If you’re looking for an *umowa o pracę*, start with the **14,000–20,000 PLN** range calculated from 1,456 employment offers with complete salary information. Then select your experience level and skill to narrow the comparison. B2B and employment figures can differ in how they account for taxes and social contributions, so the gap between them does not tell you how much more you would take home.
 
+![Skill rankings by demand and advertised salary](screenshots/dashboard-1.png)
+
 ## How do remote and hybrid roles compare for senior Python developers?
 
 **Fully remote roles accounted for 496 of the 924 senior B2B offers mentioning Python (53.7%).** Their advertised salary ranges were close to those of hybrid roles.
@@ -35,6 +37,8 @@ The median upper bound for remote roles was **840 PLN (2.9%) lower** than for hy
 
 If you prefer fully remote work, you could focus on those roles and still have more than half of these vacancies to consider. If you can commute, including hybrid roles adds 365 more options with similar advertised pay.
 
+![Skill profile showing job offers and pay by location and work arrangement](screenshots/dashboard-2.png)
+
 ## Which skills appear alongside Python at different experience levels?
 
 **SQL was the most frequent companion to Python at every named seniority level.** It appeared in 1,425 of the 3,889 Python offers. But while the share mentioning SQL declined from 45.8% for junior roles to 35.1% for senior roles, the share mentioning CI/CD nearly tripled.
@@ -48,6 +52,8 @@ If you prefer fully remote work, you could focus on those roles and still have m
 Across all Python offers, CI/CD ranked second. Looking only at the **131 junior offers** changes the picture. SQL appeared in 60, Git and Linux in 27 each, and CI/CD in 13.
 
 If you’re preparing for a junior Python role and deciding what to practise next, SQL stands out. Git and Linux each appeared more than twice as often as CI/CD in junior listings. For senior roles, CI/CD moved ahead of both, appearing in 601 of 2,113 offers.
+
+![Skill combinations showing companion skills and advertised pay for each pair](screenshots/dashboard-3.png)
 
 ## Explore your own job search
 
