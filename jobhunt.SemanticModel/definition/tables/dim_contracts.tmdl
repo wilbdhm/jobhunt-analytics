@@ -1,0 +1,58 @@
+table dim_contracts
+	lineageTag: 6f85ff13-6c96-410d-9184-1df0b2ad8a5f
+
+	column contract_key
+		dataType: string
+		lineageTag: 6c1223d9-e82a-4f80-a1a1-0fbfcfcb2c25
+		summarizeBy: none
+		sourceColumn: contract_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column contract_name
+		dataType: string
+		lineageTag: 21b17494-daa6-4b5d-93b1-bfa578857c9a
+		summarizeBy: none
+		sourceColumn: contract_name
+		sortByColumn: sort_order
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0fb4dff3-6c84-4709-a8a3-556971a5d4da
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		changedProperty = IsHidden
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_contracts = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+				  Source = #table(
+				    type table[contract_key = Text.Type, contract_name = Text.Type],
+				    {
+				      {"b2b", "B2B"},
+				      {"permanent", "Umowa o pracę"},
+				      {"mandate_contract", "Umowa zlecenie"},
+				      {"internship", "Staż"},
+				      {"other", "Inne"},
+				      {"unknown", "Brak danych"}
+				    }
+				),
+				  #"Added index" = Table.AddIndexColumn(Source, "sort_order", 1, 1, Int64.Type)
+				in
+				  #"Added index"
+
+	annotation PBI_ResultType = Table
+

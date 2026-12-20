@@ -1,0 +1,65 @@
+table dim_locations
+	lineageTag: 833a514e-4cb9-4218-a6d3-b1096fc8ab7a
+
+	column location_key
+		dataType: string
+		lineageTag: 6e58c8d6-5f8a-4737-921a-68c6fc01cea5
+		summarizeBy: none
+		sourceColumn: location_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column location_name
+		dataType: string
+		lineageTag: 09f0f53e-5789-4217-b23b-4c5eb75b8b7f
+		summarizeBy: none
+		sourceColumn: location_name
+		sortByColumn: sort_order
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 63ab10e1-7332-43a6-b2b9-6b94e69bccfd
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		changedProperty = SortByColumn
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_locations = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+				  Source = raw_location_lookups,
+				  #"Removed other columns" = Table.SelectColumns(Source, {"location_key", "location_name"}),
+				  #"Special values" = #table(
+				    type table[location_key = Text.Type, location_name = Text.Type],
+				    {
+				      {"UNKNOWN", "Nieustalona"},
+				      {"REMOTE", "Zdalnie"}
+				    }
+				),
+				  #"Combined tables" = Table.Combine({ #"Special values", #"Removed other columns" }),
+				  #"Added custom" = Table.AddColumn(#"Combined tables", "priority_temporary", each if [location_key] = "REMOTE"
+				then 0
+				else if [location_key] = "UNKNOWN"
+				then 2
+				else 1),
+				  #"Removed duplicates" = Table.Distinct(#"Added custom"),
+				  #"Sorted rows" = Table.Sort(#"Removed duplicates", {{"priority_temporary", Order.Ascending}, {"location_name", Order.Ascending}}),
+				  #"Added index" = Table.AddIndexColumn(#"Sorted rows", "sort_order", 1, 1, Int64.Type),
+				  #"Removed columns" = Table.RemoveColumns(#"Added index", {"priority_temporary"})
+				in
+				  #"Removed columns"
+
+	annotation PBI_ResultType = Table
+

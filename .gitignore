@@ -1,0 +1,6 @@
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+source_data/
+*.pbix
+.DS_Store
+Thumbs.db

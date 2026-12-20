@@ -1,0 +1,123 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "1b70e06b4fd6dc0b07fe",
+  "position": {
+    "x": 20.506329113924053,
+    "y": 1027,
+    "z": 8000,
+    "height": 53,
+    "width": 1080,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "n = liczba unikalnych ofert z pełnymi widełkami. Statystyki płacowe pokazujemy dla n ≥ ",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#637286"
+                    }
+                  },
+                  {
+                    "value": {
+                      "propertyIdentifier": {
+                        "objectName": "values",
+                        "propertyName": "expr"
+                      },
+                      "selector": {
+                        "id": "MinimumSalarySampleSize"
+                      }
+                    },
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#637286"
+                    }
+                  },
+                  {
+                    "value": ".",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#637286"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Wynagrodzenia przy różnych rodzajach umów mogą być nieporównywalne.",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#435978",
+                      "fontWeight": "bold"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "expr": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_offers"
+                    }
+                  },
+                  "Property": "MinimumSalarySampleSize"
+                },
+                "Annotations": {
+                  "NaturalLanguage": {
+                    "version": 1,
+                    "kind": "NaturalLanguage",
+                    "annotation": {
+                      "name": "MinimumSalarySampleSize"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "MinimumSalarySampleSize"
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'SalaryMethodology'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

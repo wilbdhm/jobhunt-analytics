@@ -1,0 +1,25 @@
+table base_skills
+	lineageTag: 68d4339f-5e1c-4127-ad47-ef49393ee716
+
+	column offer_id
+		dataType: string
+		isHidden
+		lineageTag: 0a24d39a-84d7-4c88-a5de-19acfc8e42dc
+		summarizeBy: none
+		sourceColumn: [offer_id]
+
+	column skill_name
+		dataType: string
+		lineageTag: eca5c3da-1ead-43d9-a02f-60ec27a3289f
+		summarizeBy: none
+		sourceColumn: [skill_name]
+
+	partition base_skills = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS(
+				    bridge_offer_skills,
+				    "offer_id", bridge_offer_skills[offer_id],
+				    "skill_name", RELATED(dim_skills[skill_name])
+				)
+

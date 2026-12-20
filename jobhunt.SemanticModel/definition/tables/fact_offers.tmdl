@@ -1,0 +1,583 @@
+table fact_offers
+	lineageTag: f18c53a3-5b60-4571-aa73-ae097351ffaf
+
+	measure OfferCount = ```
+			
+			        COUNTROWS(fact_offers)
+			```
+		formatString: #,0
+		displayFolder: Demand
+		lineageTag: cf236c04-652a-4c47-b3f2-517b565a393c
+
+	measure ValidSalaryRangeOfferCount = ```
+			
+			        CALCULATE( [OfferCount], fact_offers[has_valid_salary] )
+			```
+		formatString: #,0
+		displayFolder: Salary Coverage
+		lineageTag: 3093a626-db87-47cb-8068-ac37857fadfc
+
+	measure SalaryDisclosedOfferCount = ```
+			
+			        CALCULATE(
+			            [OfferCount],
+			            fact_offers[monthly_pln_min] > 0 || fact_offers[monthly_pln_max] > 0
+			        )
+			```
+		formatString: 0
+		displayFolder: Salary Coverage
+		lineageTag: 9da6b503-f952-462c-9a11-a184a0c18b5d
+
+	measure SalaryDisclosureRate = ```
+			
+			        DIVIDE( COALESCE( [SalaryDisclosedOfferCount], 0 ), [OfferCount] )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Salary Coverage
+		lineageTag: 68816be2-f55e-4257-b9d7-702338422eb3
+
+	measure CanDisplaySalaryStatistics = ```
+			
+			        [ValidSalaryRangeOfferCount] >= [MinimumSalarySampleSize]
+			```
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		displayFolder: Helper
+		lineageTag: 24932e7a-3b3b-408e-8984-410a3c552b34
+
+	measure MedianSalaryLowerBound = ```
+			
+			        IF( [CanDisplaySalaryStatistics],
+			            CALCULATE( MEDIAN( fact_offers[monthly_pln_min] ), fact_offers[has_valid_salary]  )
+			        )
+			```
+		displayFolder: Salary
+		lineageTag: 052d5509-5bb9-43f9-9929-25044c7cba05
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure MedianSalaryUpperBound = ```
+			
+			        IF( [CanDisplaySalaryStatistics],
+			            CALCULATE( MEDIAN( fact_offers[monthly_pln_max] ), fact_offers[has_valid_salary]  )
+			        )
+			```
+		displayFolder: Salary
+		lineageTag: 195c7957-847a-4823-9413-71715c75a4b6
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure MedianSalaryMidpoint = ```
+			
+			        IF( [CanDisplaySalaryStatistics],
+			            CALCULATE(
+			                MEDIANX( fact_offers, ( fact_offers[monthly_pln_min] + fact_offers[monthly_pln_max] ) / 2 ),
+			                fact_offers[has_valid_salary] 
+			            )
+			        )
+			```
+		displayFolder: Salary
+		lineageTag: 46e2afe5-1e86-4cd6-ad38-8b751f9a4365
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure MedianSalaryRangeLabel = ```
+			
+			        IF( [CanDisplaySalaryStatistics],
+			            FORMAT( [MedianSalaryLowerBound], "#,0", "en-US" ) & "–" &
+			            FORMAT( [MedianSalaryUpperBound], "#,0", "en-US" ) & " zł",
+			            SWITCH( TRUE(), [OfferCount] = 0, "Brak ofert", [ValidSalaryRangeOfferCount] = 0, "Brak danych", "Za mało danych" )
+			        )
+			```
+		displayFolder: Salary
+		lineageTag: c518fead-6411-45db-a23b-a5eb251a65c7
+
+	measure RemoteOfferCount = ```
+			
+			        CALCULATE( [OfferCount], REMOVEFILTERS( dim_work_types ), dim_work_types[work_type_key] = "remote" )
+			```
+		formatString: #,0
+		displayFolder: Demand
+		lineageTag: dd98b956-83d5-4292-8ae2-7cc3fb7376a1
+
+	measure RemoteOfferShare = ```
+			
+			        DIVIDE( COALESCE( [RemoteOfferCount], 0 ), CALCULATE( [OfferCount], REMOVEFILTERS( dim_work_types ) ) )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Demand
+		lineageTag: e3c4bb43-0377-4786-9648-599766ab09dc
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure OfficeOfferCount = ```
+			
+			        CALCULATE( [OfferCount], REMOVEFILTERS( dim_work_types ), dim_work_types[work_type_key] = "office" )
+			```
+		formatString: 0
+		displayFolder: Demand
+		lineageTag: a0ea280a-7d58-43c3-a68f-03114215fd89
+
+	measure HybridOfferCount = ```
+			
+			        CALCULATE( [OfferCount], REMOVEFILTERS( dim_work_types ), dim_work_types[work_type_key] = "hybrid" )
+			```
+		formatString: 0
+		displayFolder: Demand
+		lineageTag: 564610a4-c704-4569-aaae-67c0d9712b60
+
+	measure SalaryValidityRate = ```
+			
+			        DIVIDE( COALESCE( [ValidSalaryRangeOfferCount], 0 ), [OfferCount] )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Salary Coverage
+		lineageTag: 1ea5dcd7-dd2a-40e5-8536-fa2a65f885b1
+
+	measure FormattingScatterPlotMarkerColor = ```
+			
+					VAR EligibleSkills = FILTER(
+						ALLSELECTED(dim_skills[skill_name]),
+						NOT ISBLANK([MedianSalaryMidpoint])
+					)
+					VAR MedianDemand = MEDIANX(EligibleSkills, [OfferCount])
+					VAR MedianSalary = MEDIANX(EligibleSkills, [MedianSalaryMidpoint])
+					RETURN
+						IF(
+							[OfferCount] > MedianDemand && [MedianSalaryMidpoint] > MedianSalary,
+							"#167A91",
+							"#A5BBD2"
+						)
+			```
+		displayFolder: Formatting
+		lineageTag: cb686c9a-8bd2-45df-beef-104e1c05c2b4
+
+	measure IsHighestPaidSkill = ```
+			        VAR EligibleSkills = FILTER(
+			            ALLSELECTED(dim_skills[skill_name]),
+			            NOT ISBLANK([MedianSalaryMidpoint])
+			        )
+			        VAR RankedSkills = TOPN(
+			            5, EligibleSkills,
+			            [MedianSalaryMidpoint], DESC,
+			            dim_skills[skill_name], ASC
+			        )
+			        RETURN
+			            IF(
+			                SELECTEDVALUE(dim_skills[skill_name]) IN RankedSkills,
+			                1
+			            )
+			```
+		displayFolder: Helper
+		lineageTag: 2ebb1d19-c9c0-44b3-85fd-2eb17306a6c8
+
+	measure IsLowestPaidSkill = ```
+			        VAR EligibleSkills = FILTER(
+			            ALLSELECTED(dim_skills[skill_name]),
+			            NOT ISBLANK([MedianSalaryMidpoint])
+			        )
+			        VAR RankedSkills = TOPN(
+			            5, EligibleSkills,
+			            [MedianSalaryMidpoint], ASC,
+			            dim_skills[skill_name], ASC
+			        )
+			        RETURN
+			            IF(
+			                SELECTEDVALUE(dim_skills[skill_name]) IN RankedSkills,
+			                1
+			            )
+			```
+		displayFolder: Helper
+		lineageTag: 2ccb96e3-b27f-4cc0-8c8c-8cc32b4ba879
+
+	measure FormattingSalaryAxisMaximum = ```
+			        VAR HighestBound = MAXX(
+			            ALL(dim_skills[skill_name]),
+			            [MedianSalaryUpperBound]
+			        )
+			        RETURN
+			            IF( HighestBound > 0, CEILING( HighestBound * 1.15, 5000 ), 5000 )
+			```
+		displayFolder: Formatting
+		lineageTag: 0dcf05e3-8600-4f6c-86b2-0bdfe809231a
+
+	measure FormattingSalaryRangeAnchor = ```
+			
+					IF( [CanDisplaySalaryStatistics], 3 )
+			```
+		displayFolder: Formatting
+		lineageTag: 532c904e-17f7-4432-80ca-43e20a6838fc
+
+		formatStringDefinition = """" & [FormattingSkillSalaryRange] & """"
+
+	measure FormattingSkillSalaryRange = ```
+			
+					VAR MalformedFloatingPoint =
+						IF(
+							[CanDisplaySalaryStatistics],
+							FORMAT( [MedianSalaryLowerBound] / 1000, "0.0", "en-US" )
+								& "–"
+								& FORMAT( [MedianSalaryUpperBound] / 1000, "0.0", "en-US" )
+						)
+					RETURN SUBSTITUTE( MalformedFloatingPoint, ".0", "" )
+			```
+		displayFolder: Formatting
+		lineageTag: 4ee001d8-9115-4a22-bfa2-7836928a1688
+
+	measure FormattingSampleSizeAnchor = ```
+			
+					IF( [CanDisplaySalaryStatistics], 1 )
+			```
+		displayFolder: Formatting
+		lineageTag: 6bcdd23a-f27b-4489-9ea9-994ab678e477
+
+		formatStringDefinition = """" & FORMAT( [ValidSalaryRangeOfferCount], "#,0", "pl-PL" ) & """"
+
+	measure IsTopDemandSkill = ```
+			        VAR EligibleSkills = FILTER(
+			            ALLSELECTED(dim_skills[skill_name]),
+			            NOT ISBLANK(dim_skills[skill_name]) && [OfferCount] > 0
+			        )
+			        VAR RankedSkills = TOPN(
+			            10, EligibleSkills,
+			            [OfferCount], DESC,
+			            dim_skills[skill_name], ASC
+			        )
+			        RETURN
+			            IF(
+			                SELECTEDVALUE(dim_skills[skill_name]) IN RankedSkills,
+			                1
+			            )
+			```
+		displayFolder: Helper
+		lineageTag: c01adb41-f03c-42a3-ade0-aaaf2d0e84af
+
+	measure MinimumSalarySampleSize = 20
+		formatString: 0
+		displayFolder: Salary Coverage
+		lineageTag: 6c00a942-0937-42f3-af38-16291f077468
+
+	measure FormattingSalaryEmptyState =
+			CALCULATE(
+			    VAR Offers = COALESCE( [OfferCount], 0 )
+			    VAR ValidOffers = COALESCE( [ValidSalaryRangeOfferCount], 0 )
+			    RETURN
+			        SWITCH(
+			            TRUE(),
+			            Offers = 0, "Brak ofert dla wybranych filtrów.",
+			            NOT [CanDisplaySalaryStatistics],
+			                "Oferty z pełnymi widełkami: " & FORMAT( ValidOffers, "0" ) & ". Wymagane minimum: " & [MinimumSalarySampleSize] & ".",
+			            ISEMPTY(
+			                FILTER(
+			                    VALUES( dim_skills[skill_name] ),
+			                    NOT ISBLANK( [MedianSalaryMidpoint] )
+			                )
+			            ), "Żadna umiejętność nie spełnia wymaganego minimum (n ≥ " & [MinimumSalarySampleSize] & ")."
+			        ),
+			    REMOVEFILTERS( dim_skills )
+			)
+		displayFolder: Formatting
+		lineageTag: 978b53bb-ea69-4617-b655-e50698998b7d
+
+	measure FormattingRangeHeader = IF( ISBLANK( [FormattingSalaryEmptyState] ), "tys. PLN", " " )
+		displayFolder: Formatting
+		lineageTag: d19669b4-3129-4173-99fa-0c0a97d376dc
+
+	measure FormattingCountHeader = IF( ISBLANK( [FormattingSalaryEmptyState] ), "n", " " )
+		displayFolder: Formatting
+		lineageTag: 54df467b-4aff-4735-960f-a50c2dae67eb
+
+	measure FormattingAxisColor = IF( ISBLANK( [FormattingSalaryEmptyState] ), "#142438", "#FFFFFF" )
+		displayFolder: Formatting
+		lineageTag: 9b43a8cb-b77e-4127-aec0-dc1fccb6c956
+
+	measure FormattingGridColor = IF( ISBLANK( [FormattingSalaryEmptyState] ), "#DCE6EF", "#FFFFFF" )
+		displayFolder: Formatting
+		lineageTag: 91ff306b-b8d9-4289-ad23-73264154da7d
+
+	measure FormattingMedianLineColor = IF( ISBLANK( [FormattingSalaryEmptyState] ), "#5284AD", "#FFFFFF" )
+		displayFolder: Formatting
+		lineageTag: 7190b7f7-eb26-4cd2-a1e1-f6c3aee3258e
+
+	measure FormattingScatterSubtitle = IF( ISBLANK( [FormattingSalaryEmptyState] ), "Każdy punkt to jedna umiejętność. Turkusowe punkty przekraczają obie mediany.", [FormattingSalaryEmptyState] )
+		displayFolder: Formatting
+		lineageTag: 53d0d433-9fc1-41f3-be2d-b76747860697
+
+	measure FormattingDemandSubtitle = IF( [OfferCount] > 0, "Dziesięć najpopularniejszych · liczba unikalnych ofert", "Brak ofert dla wybranych filtrów." )
+		displayFolder: Formatting
+		lineageTag: bf16594d-5a3f-4d36-a464-15d7d034ec71
+
+	measure LocalOfferCount = COALESCE( [OfficeOfferCount], 0 ) + COALESCE( [HybridOfferCount], 0 )
+		displayFolder: Demand\Skill Analysis
+		lineageTag: 5f4a9db6-addd-4456-aee4-6a2fb7c0d440
+
+	measure IsVisibleCity =
+			VAR Candidates = FILTER( ALL( dim_locations ), NOT ( dim_locations[location_name] IN { "Nieustalona", "Zdalnie" } ) && [LocalOfferCount] > 0 )
+			VAR Ranked = TOPN( 5, Candidates, [LocalOfferCount], DESC, dim_locations[location_name], ASC )
+			RETURN
+			    IF( CONTAINS( Ranked, dim_locations[location_name], SELECTEDVALUE( dim_locations[location_name] ) ), 1 )
+		displayFolder: Demand\Skill Analysis
+		lineageTag: af2276c1-e580-4ab3-ad0c-4b53871f2429
+
+	measure IsVisibleLocation =
+			VAR Candidates = FILTER( ALL( dim_locations ), NOT ( dim_locations[location_name] IN { "Nieustalona" } ) && [MedianSalaryMidpoint] > 0 )
+			VAR Ranked = TOPN( 6, Candidates, [MedianSalaryMidpoint], DESC, dim_locations[location_name], ASC )
+			RETURN
+			    IF( CONTAINS( Ranked, dim_locations[location_name], SELECTEDVALUE( dim_locations[location_name] ) ), 1 )
+		displayFolder: Demand\Skill Analysis
+		lineageTag: d29a69f3-12a0-46b6-9192-4f386761786a
+
+	measure IsVisibleWorkType =
+			VAR Candidates = FILTER( ALL( dim_work_types ), NOT ( dim_work_types[work_type_name] IN { "Brak danych" } ) && [MedianSalaryMidpoint] > 0 )
+			VAR Ranked = TOPN( 3, Candidates, [MedianSalaryMidpoint], DESC, dim_work_types[work_type_name], ASC )
+			RETURN
+			    IF( CONTAINS( Ranked, dim_work_types[work_type_name], SELECTEDVALUE( dim_work_types[work_type_name] ) ), 1 )
+		displayFolder: Demand\Skill Analysis
+		lineageTag: bf848e6d-4642-4a85-a82c-e27e8ab58192
+
+	measure FormattingSelectedSkill = SELECTEDVALUE( dim_skills[skill_name], "Wszystkie umiejętności" )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 8a3c7faf-1ee5-4ea9-8528-f30cdbbb2ac8
+
+	measure FormattingCitySubtitle = IF( [LocalOfferCount] > 0, "Praca stacjonarna i hybrydowa", "Brak ofert stacjonarnych i hybrydowych." )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 6570bd13-83f1-4efb-9ec6-72eb394c4711
+
+	measure FormattingLocationEmptyState =
+			SWITCH(
+			    TRUE(),
+			    COALESCE( [OfferCount], 0 ) = 0, "Brak ofert dla wybranych filtrów.",
+			    NOT [CanDisplaySalaryStatistics],
+			        "Oferty z pełnymi widełkami: " & COALESCE( [ValidSalaryRangeOfferCount], 0 )
+			            & ". Wymagane minimum: " & [MinimumSalarySampleSize] & ".",
+			    ISEMPTY( FILTER( ALL( dim_locations ), NOT ( dim_locations[location_name] IN { "Nieustalona" } ) && [MedianSalaryMidpoint] > 0 ) ),
+			        "Żadna lokalizacja nie spełnia wymaganego minimum (n ≥ " & [MinimumSalarySampleSize] & ")."
+			)
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 32bda9e7-76a0-4604-858a-58efcef6a943
+
+	measure FormattingLocationRangeHeader = IF( ISBLANK( [FormattingLocationEmptyState] ), "tys. PLN", " " )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 43bd828f-3bef-4f0a-a646-65cc17257282
+
+	measure FormattingLocationCountHeader = IF( ISBLANK( [FormattingLocationEmptyState] ), "n", " " )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 0902d86b-576b-4835-86c5-18b2d37d5b24
+
+	measure FormattingLocationSubtitle = "Miasta i praca zdalna"
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 1efd294f-ed27-4b98-add1-9aa4e25e2640
+
+	measure FormattingWorkTypeEmptyState =
+			SWITCH(
+			    TRUE(),
+			    COALESCE( [OfferCount], 0 ) = 0, "Brak ofert dla wybranych filtrów.",
+			    NOT [CanDisplaySalaryStatistics],
+			        "Oferty z pełnymi widełkami: " & COALESCE( [ValidSalaryRangeOfferCount], 0 )
+			            & ". Wymagane minimum: " & [MinimumSalarySampleSize] & ".",
+			    ISEMPTY( FILTER( ALL( dim_work_types ), NOT ( dim_work_types[work_type_name] IN { "Brak danych" } ) && [MedianSalaryMidpoint] > 0 ) ),
+			        "Żadna forma pracy nie spełnia wymaganego minimum (n ≥ " & [MinimumSalarySampleSize] & ")."
+			)
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 3b349989-18ad-4f07-a015-58f42edac5cb
+
+	measure FormattingWorkTypeRangeHeader = IF( ISBLANK( [FormattingWorkTypeEmptyState] ), "tys. PLN", " " )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: f315aab2-9c67-423e-8d6c-dde97a0e72b8
+
+	measure FormattingWorkTypeCountHeader = IF( ISBLANK( [FormattingWorkTypeEmptyState] ), "n", " " )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 1dc88c60-9037-4eff-b26e-95feb5a0383b
+
+	measure FormattingSkillAxisMaximum =
+			VAR ByLocation = MAXX( ALL( dim_locations ), [MedianSalaryUpperBound] )
+			VAR ByWorkType = MAXX( ALL( dim_work_types ), [MedianSalaryUpperBound] )
+			RETURN
+			    MAX( 5000, CEILING( MAX( ByLocation, ByWorkType ) * 1.15, 5000 ) )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 6b572705-06b7-42ed-beaa-7745a5225511
+
+	measure FormattingCityTotalAnchor = IF( [LocalOfferCount] > 0, 1 )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 34eeade8-4327-49c9-85db-0be117bd4139
+
+		formatStringDefinition = """" & FORMAT( [LocalOfferCount], "#,0", "en-US" ) & """"
+
+	measure FormattingCityOffice = COALESCE( [OfficeOfferCount], 0 )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: a564b624-c3a3-4223-9208-25750c562059
+
+	measure FormattingCityHybrid = COALESCE( [HybridOfferCount], 0 )
+		displayFolder: Formatting\Skill Analysis
+		lineageTag: 545fdd32-94cc-40d9-857b-dba25af02adb
+
+	measure FormattingDemandCountAnchor = IF( [OfferCount] > 0, 1 )
+		displayFolder: Formatting
+		lineageTag: e2ae7fd9-21a6-4b8e-98e5-b6f00184b6d9
+
+		formatStringDefinition = """" & FORMAT( [OfferCount], "#,0", "en-US" ) & """"
+
+	measure CompanionShare = DIVIDE( [OfferCount], CALCULATE( [OfferCount], REMOVEFILTERS(dim_skills) ) )
+		formatString: 0.0%
+		displayFolder: Combinations
+		lineageTag: d0b7cb3d-ecef-4e58-aa27-e6f0d8574501
+
+	measure IsTopCompanion =
+			VAR BaseSkill = CALCULATE( SELECTEDVALUE(base_skills[skill_name]), REMOVEFILTERS(dim_skills) )
+			VAR Candidates =
+			    FILTER(
+			        ALLSELECTED(dim_skills[skill_name]),
+			        NOT ISBLANK(dim_skills[skill_name]) &&
+			        dim_skills[skill_name] <> BaseSkill &&
+			        [OfferCount] > 0
+			    )
+			VAR Ranked = TOPN( 15, Candidates, [OfferCount], DESC, dim_skills[skill_name], ASC )
+			RETURN IF( SELECTEDVALUE(dim_skills[skill_name]) IN Ranked, 1 )
+		displayFolder: Combinations
+		lineageTag: ecb26544-bd26-4feb-a791-fcae554c4094
+
+	measure IsTopPaidCompanion =
+			VAR BaseSkill = CALCULATE( SELECTEDVALUE(base_skills[skill_name]), REMOVEFILTERS(dim_skills) )
+			VAR Candidates =
+			    FILTER(
+			        ALLSELECTED(dim_skills[skill_name]),
+			        NOT ISBLANK(dim_skills[skill_name]) &&
+			        dim_skills[skill_name] <> BaseSkill &&
+			        [MedianSalaryMidpoint] > 0
+			    )
+			VAR Ranked = TOPN( 15, Candidates, [MedianSalaryMidpoint], DESC, dim_skills[skill_name], ASC )
+			RETURN IF( SELECTEDVALUE(dim_skills[skill_name]) IN Ranked, 1 )
+		displayFolder: Combinations
+		lineageTag: d02c25d7-4b34-4d51-b165-4b0fd627daad
+
+	measure MostFrequentCompanion =
+			VAR BaseSkill = CALCULATE( SELECTEDVALUE(base_skills[skill_name]), REMOVEFILTERS(dim_skills) )
+			VAR Candidates =
+			    FILTER(
+			        ALLSELECTED(dim_skills[skill_name]),
+			        NOT ISBLANK(dim_skills[skill_name]) &&
+			        dim_skills[skill_name] <> BaseSkill &&
+			        [OfferCount] > 0
+			    )
+			VAR Ranked = TOPN( 1, Candidates, [OfferCount], DESC, dim_skills[skill_name], ASC )
+			RETURN COALESCE( MAXX( Ranked, dim_skills[skill_name] ), "Brak danych" )
+		displayFolder: Combinations
+		lineageTag: c3882be9-7f97-4bcd-94d0-538342027197
+
+	measure MostFrequentCompanionCount =
+			VAR Skill = [MostFrequentCompanion]
+			RETURN COALESCE( CALCULATE( [OfferCount], dim_skills[skill_name] = Skill ), 0 )
+		formatString: #,0
+		displayFolder: Combinations
+		lineageTag: e480de23-cbb0-47a9-910b-7c7c2e759432
+
+	measure FormattingCompanionAnchor = IF( [OfferCount] > 0, 1 )
+		displayFolder: Combinations
+		lineageTag: 51b2f392-1c29-4c1d-be87-8a90da3aa7cd
+
+		formatStringDefinition = """" & FORMAT( [CompanionShare], "0.0%", "en-US" ) & """"
+
+	measure FormattingPairMessage =
+			VAR BaseSkill = CALCULATE( SELECTEDVALUE(base_skills[skill_name]), REMOVEFILTERS(dim_skills) )
+			VAR Candidates =
+			    FILTER(
+			        ALLSELECTED(dim_skills[skill_name]),
+			        NOT ISBLANK(dim_skills[skill_name]) &&
+			        dim_skills[skill_name] <> BaseSkill &&
+			        [MedianSalaryMidpoint] > 0
+			    )
+			VAR Ranked = TOPN( 1, Candidates, [MedianSalaryMidpoint], DESC, dim_skills[skill_name], ASC )
+			RETURN SWITCH(
+			    TRUE(),
+			    [OfferCount] = 0, "Brak ofert dla wybranych filtrów.",
+			    NOT [CanDisplaySalaryStatistics], [FormattingSalaryEmptyState],
+			    ISEMPTY(Ranked), "Żadna para nie spełnia wymaganego minimum (n ≥ " & [MinimumSalarySampleSize] & ").",
+			    " "
+			)
+		displayFolder: Combinations
+		lineageTag: 843f5d0a-41a9-4b0c-82d2-7ceae66537d4
+
+	measure FormattingCompanionSubtitle = IF( [MostFrequentCompanionCount] > 0, "Odsetek ofert, w których występuje także dana umiejętność", IF( [OfferCount] > 0, "Brak dodatkowych umiejętności w ofertach.", "Brak ofert dla wybranych filtrów." ) )
+		displayFolder: Combinations
+		lineageTag: 43d9de8d-cae2-47f5-a0fa-e6628f15d0e1
+
+	measure FormattingPairRangeHeader = IF( [FormattingPairMessage] = " ", "tys. PLN", " " )
+		displayFolder: Combinations
+		lineageTag: b046b143-374b-4bc3-8330-e0cc666b700a
+
+	measure FormattingPairCountHeader = IF( [FormattingPairMessage] = " ", "n", " " )
+		displayFolder: Combinations
+		lineageTag: fb345093-ea27-4ec8-8aab-673ee6f1bba9
+
+	column offer_id
+		dataType: string
+		lineageTag: 292998d8-9d11-433e-807c-38e23b32f5fb
+		summarizeBy: none
+		sourceColumn: offer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column contract_key
+		dataType: string
+		lineageTag: cca72226-bf7d-4814-a077-18665aad39a7
+		summarizeBy: none
+		sourceColumn: contract_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column work_type_key
+		dataType: string
+		lineageTag: b6e4f9ca-fabf-4ee2-98fa-b5c1a407aa21
+		summarizeBy: none
+		sourceColumn: work_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column seniority_key
+		dataType: string
+		lineageTag: ca98da76-12b5-4a5a-9173-c9a242da58c8
+		summarizeBy: none
+		sourceColumn: seniority_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column monthly_pln_min
+		dataType: double
+		lineageTag: 511a4082-0df5-494e-b735-a7a7224889f6
+		summarizeBy: sum
+		sourceColumn: monthly_pln_min
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column monthly_pln_max
+		dataType: double
+		lineageTag: 347d91b1-426d-4ada-bd29-9249de31d89d
+		summarizeBy: sum
+		sourceColumn: monthly_pln_max
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column has_valid_salary
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: e2932c71-21d9-4f9c-a751-b8728bf5a841
+		summarizeBy: none
+		sourceColumn: has_valid_salary
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_offers = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+				  Source = stg_offers,
+				  #"Removed other columns" = Table.SelectColumns(Source, {"offer_id", "contract_key", "work_type_key", "seniority_key", "monthly_pln_min", "monthly_pln_max", "has_valid_salary"})
+				in
+				  #"Removed other columns"
+
+	annotation PBI_ResultType = Table
+

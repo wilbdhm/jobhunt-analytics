@@ -1,0 +1,35 @@
+relationship e8fe6921-9c85-8f5b-cc9b-34f736d47be2
+	fromColumn: bridge_offer_locations.location_key
+	toColumn: dim_locations.location_key
+
+relationship bdcbb4f3-fb1b-4c4b-d384-b8f03455cad7
+	fromColumn: fact_offers.contract_key
+	toColumn: dim_contracts.contract_key
+
+relationship 3b22d03c-4a6e-117a-9191-a30c074591b2
+	fromColumn: fact_offers.seniority_key
+	toColumn: dim_seniorities.seniority_key
+
+relationship 3b574404-aa3f-0aa1-0233-1c1ad3c8497b
+	fromColumn: fact_offers.work_type_key
+	toColumn: dim_work_types.work_type_key
+
+relationship 80e09d74-2367-44f7-835a-3d6207a3f2ff
+	crossFilteringBehavior: bothDirections
+	fromColumn: bridge_offer_locations.offer_id
+	toColumn: fact_offers.offer_id
+
+relationship AutoDetected_1ac909a3-ed84-4756-866d-dd8bc3764bfd
+	crossFilteringBehavior: bothDirections
+	fromColumn: bridge_offer_skills.offer_id
+	toColumn: fact_offers.offer_id
+
+relationship AutoDetected_e3706208-5e6b-4896-846a-a81d6493c8a6
+	fromColumn: bridge_offer_skills.skill_key
+	toColumn: dim_skills.skill_key
+
+relationship 4e069c31-d87a-4123-85f8-51990ea3f8e9
+	crossFilteringBehavior: bothDirections
+	fromColumn: base_skills.offer_id
+	toColumn: fact_offers.offer_id
+

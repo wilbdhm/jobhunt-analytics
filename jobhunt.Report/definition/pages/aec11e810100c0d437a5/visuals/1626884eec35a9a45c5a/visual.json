@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "1626884eec35a9a45c5a",
+  "position": {
+    "x": 725,
+    "y": 380,
+    "z": 5000,
+    "height": 280,
+    "width": 695,
+    "tabOrder": 5000
+  },
+  "visualGroup": {
+    "displayName": "FiveLowestPaySkillsChart",
+    "groupMode": "ScaleMode",
+    "objects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

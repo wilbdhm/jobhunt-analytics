@@ -1,0 +1,187 @@
+DEFINE
+    MEASURE fact_offers[OfferCount] =
+        COUNTROWS(fact_offers)
+
+    MEASURE fact_offers[RemoteOfferCount] =
+        CALCULATE( [OfferCount], REMOVEFILTERS( dim_work_types ), dim_work_types[work_type_key] = "remote" )
+
+    MEASURE fact_offers[RemoteOfferShare] =
+        DIVIDE( COALESCE( [RemoteOfferCount], 0 ), CALCULATE( [OfferCount], REMOVEFILTERS( dim_work_types ) ) )
+
+    MEASURE fact_offers[OfficeOfferCount] =
+        CALCULATE( [OfferCount], REMOVEFILTERS( dim_work_types ), dim_work_types[work_type_key] = "office" )
+
+    MEASURE fact_offers[HybridOfferCount] =
+        CALCULATE( [OfferCount], REMOVEFILTERS( dim_work_types ), dim_work_types[work_type_key] = "hybrid" )
+
+    MEASURE fact_offers[ValidSalaryRangeOfferCount] =
+        CALCULATE( [OfferCount], fact_offers[has_valid_salary] )
+
+    MEASURE fact_offers[SalaryValidityRate] =
+        DIVIDE( COALESCE( [ValidSalaryRangeOfferCount], 0 ), [OfferCount] )
+
+    MEASURE fact_offers[SalaryDisclosedOfferCount] =
+        CALCULATE(
+            [OfferCount],
+            fact_offers[monthly_pln_min] > 0 || fact_offers[monthly_pln_max] > 0
+        )
+
+    MEASURE fact_offers[SalaryDisclosureRate] =
+        DIVIDE( COALESCE( [SalaryDisclosedOfferCount], 0 ), [OfferCount] )
+
+    MEASURE fact_offers[MinimumSalarySampleSize] =
+        20
+
+    MEASURE fact_offers[CanDisplaySalaryStatistics] =
+        [ValidSalaryRangeOfferCount] >= [MinimumSalarySampleSize]
+
+    MEASURE fact_offers[MedianSalaryLowerBound] =
+        IF( [CanDisplaySalaryStatistics],
+            CALCULATE( MEDIAN( fact_offers[monthly_pln_min] ), fact_offers[has_valid_salary]  )
+        )
+
+    MEASURE fact_offers[MedianSalaryUpperBound] =
+        IF( [CanDisplaySalaryStatistics],
+            CALCULATE( MEDIAN( fact_offers[monthly_pln_max] ), fact_offers[has_valid_salary]  )
+        )
+
+    MEASURE fact_offers[MedianSalaryMidpoint] =
+        IF( [CanDisplaySalaryStatistics],
+            CALCULATE(
+                MEDIANX( fact_offers, ( fact_offers[monthly_pln_min] + fact_offers[monthly_pln_max] ) / 2 ),
+                fact_offers[has_valid_salary] 
+            )
+        )
+
+    MEASURE fact_offers[MedianSalaryRangeLabel] =
+        IF( [CanDisplaySalaryStatistics],
+            FORMAT( [MedianSalaryLowerBound], "#,0", "en-US" ) & "–" &
+            FORMAT( [MedianSalaryUpperBound], "#,0", "en-US" ) & " zł",
+            SWITCH( TRUE(), [OfferCount] = 0, "Brak ofert", [ValidSalaryRangeOfferCount] = 0, "Brak danych", "Za mało danych" )
+        )
+
+    MEASURE fact_offers[IsTopDemandSkill] =
+        VAR EligibleSkills = FILTER(
+            ALLSELECTED(dim_skills[skill_name]),
+            NOT ISBLANK(dim_skills[skill_name]) && [OfferCount] > 0
+        )
+        VAR RankedSkills = TOPN(
+            10, EligibleSkills,
+            [OfferCount], DESC,
+            dim_skills[skill_name], ASC
+        )
+        RETURN
+            IF(
+                SELECTEDVALUE(dim_skills[skill_name]) IN RankedSkills,
+                1
+            )
+
+    MEASURE fact_offers[IsHighestPaidSkill] =
+        VAR EligibleSkills = FILTER(
+            ALLSELECTED(dim_skills[skill_name]),
+            NOT ISBLANK([MedianSalaryMidpoint])
+        )
+        VAR RankedSkills = TOPN(
+            5, EligibleSkills,
+            [MedianSalaryMidpoint], DESC,
+            dim_skills[skill_name], ASC
+        )
+        RETURN
+            IF(
+                SELECTEDVALUE(dim_skills[skill_name]) IN RankedSkills,
+                1
+            )
+
+    MEASURE fact_offers[IsLowestPaidSkill] =
+        VAR EligibleSkills = FILTER(
+            ALLSELECTED(dim_skills[skill_name]),
+            NOT ISBLANK([MedianSalaryMidpoint])
+        )
+        VAR RankedSkills = TOPN(
+            5, EligibleSkills,
+            [MedianSalaryMidpoint], ASC,
+            dim_skills[skill_name], ASC
+        )
+        RETURN
+            IF(
+                SELECTEDVALUE(dim_skills[skill_name]) IN RankedSkills,
+                1
+            )
+
+    MEASURE fact_offers[LocalOfferCount] =
+        COALESCE( [OfficeOfferCount], 0 ) + COALESCE( [HybridOfferCount], 0 )
+
+    MEASURE fact_offers[IsVisibleCity] =
+        VAR Candidates = FILTER( ALL( dim_locations ), NOT ( dim_locations[location_name] IN { "Nieustalona", "Zdalnie" } ) && [LocalOfferCount] > 0 )
+        VAR Ranked = TOPN( 5, Candidates, [LocalOfferCount], DESC, dim_locations[location_name], ASC )
+        RETURN
+            IF( CONTAINS( Ranked, dim_locations[location_name], SELECTEDVALUE( dim_locations[location_name] ) ), 1 )
+
+    MEASURE fact_offers[IsVisibleLocation] =
+        VAR Candidates = FILTER( ALL( dim_locations ), NOT ( dim_locations[location_name] IN { "Nieustalona" } ) && [MedianSalaryMidpoint] > 0 )
+        VAR Ranked = TOPN( 6, Candidates, [MedianSalaryMidpoint], DESC, dim_locations[location_name], ASC )
+        RETURN
+            IF( CONTAINS( Ranked, dim_locations[location_name], SELECTEDVALUE( dim_locations[location_name] ) ), 1 )
+
+    MEASURE fact_offers[IsVisibleWorkType] =
+        VAR Candidates = FILTER( ALL( dim_work_types ), NOT ( dim_work_types[work_type_name] IN { "Brak danych" } ) && [MedianSalaryMidpoint] > 0 )
+        VAR Ranked = TOPN( 3, Candidates, [MedianSalaryMidpoint], DESC, dim_work_types[work_type_name], ASC )
+        RETURN
+            IF( CONTAINS( Ranked, dim_work_types[work_type_name], SELECTEDVALUE( dim_work_types[work_type_name] ) ), 1 )
+
+    MEASURE fact_offers[CompanionShare] =
+        DIVIDE( [OfferCount], CALCULATE( [OfferCount], REMOVEFILTERS(dim_skills) ) )
+
+    MEASURE fact_offers[IsTopCompanion] =
+        VAR BaseSkill = CALCULATE( SELECTEDVALUE(base_skills[skill_name]), REMOVEFILTERS(dim_skills) )
+        VAR Candidates =
+            FILTER(
+                ALLSELECTED(dim_skills[skill_name]),
+                NOT ISBLANK(dim_skills[skill_name]) &&
+                dim_skills[skill_name] <> BaseSkill &&
+                [OfferCount] > 0
+            )
+        VAR Ranked = TOPN( 15, Candidates, [OfferCount], DESC, dim_skills[skill_name], ASC )
+        RETURN IF( SELECTEDVALUE(dim_skills[skill_name]) IN Ranked, 1 )
+
+    MEASURE fact_offers[IsTopPaidCompanion] =
+        VAR BaseSkill = CALCULATE( SELECTEDVALUE(base_skills[skill_name]), REMOVEFILTERS(dim_skills) )
+        VAR Candidates =
+            FILTER(
+                ALLSELECTED(dim_skills[skill_name]),
+                NOT ISBLANK(dim_skills[skill_name]) &&
+                dim_skills[skill_name] <> BaseSkill &&
+                [MedianSalaryMidpoint] > 0
+            )
+        VAR Ranked = TOPN( 15, Candidates, [MedianSalaryMidpoint], DESC, dim_skills[skill_name], ASC )
+        RETURN IF( SELECTEDVALUE(dim_skills[skill_name]) IN Ranked, 1 )
+
+    MEASURE fact_offers[MostFrequentCompanion] =
+        VAR BaseSkill = CALCULATE( SELECTEDVALUE(base_skills[skill_name]), REMOVEFILTERS(dim_skills) )
+        VAR Candidates =
+            FILTER(
+                ALLSELECTED(dim_skills[skill_name]),
+                NOT ISBLANK(dim_skills[skill_name]) &&
+                dim_skills[skill_name] <> BaseSkill &&
+                [OfferCount] > 0
+            )
+        VAR Ranked = TOPN( 1, Candidates, [OfferCount], DESC, dim_skills[skill_name], ASC )
+        RETURN COALESCE( MAXX( Ranked, dim_skills[skill_name] ), "Brak danych" )
+
+    MEASURE fact_offers[MostFrequentCompanionCount] =
+        VAR Skill = [MostFrequentCompanion]
+        RETURN COALESCE( CALCULATE( [OfferCount], dim_skills[skill_name] = Skill ), 0 )
+
+EVALUATE
+CALCULATETABLE(
+    ROW(
+        "Offers", [OfferCount],
+        "Complete ranges", [ValidSalaryRangeOfferCount],
+        "Disclosed", [SalaryDisclosedOfferCount],
+        "Disclosure", [SalaryDisclosureRate],
+        "Eligible skills", COUNTROWS( FILTER( VALUES( dim_skills[skill_key] ), [CanDisplaySalaryStatistics] ) )
+    ),
+    dim_contracts[contract_key] = "b2b",
+    dim_seniorities[seniority_key] = "regular",
+    dim_locations[location_key] IN { "WROCŁAW", "REMOTE" }
+)

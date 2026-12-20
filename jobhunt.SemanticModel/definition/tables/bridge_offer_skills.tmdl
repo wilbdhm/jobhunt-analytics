@@ -1,0 +1,50 @@
+table bridge_offer_skills
+	lineageTag: 84feb891-3286-4051-9e81-e3e5df20aaad
+
+	column offer_id
+		dataType: string
+		lineageTag: 636b6cbd-7f77-4bef-b7e4-4407684f9358
+		summarizeBy: none
+		sourceColumn: offer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column skill_key
+		dataType: string
+		lineageTag: 81923814-ceac-4f05-9d80-62fe62677c4d
+		summarizeBy: none
+		sourceColumn: skill_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_required
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 24e906e0-c5fc-4218-8606-feb78a03927d
+		summarizeBy: none
+		sourceColumn: is_required
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_extracted
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: ec1bfd39-e435-4163-b241-3411ceba3fb7
+		summarizeBy: none
+		sourceColumn: is_extracted
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bridge_offer_skills = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+				  Source = stg_offer_skills,
+				  #"Removed other columns" = Table.SelectColumns(Source, {"offer_id", "skill_key", "skill_type"}),
+				  #"Grouped rows" = Table.Group(#"Removed other columns", {"offer_id", "skill_key"}, {{"is_required", each List.ContainsAny([skill_type], {"required", "must-have"}), type logical}, {"is_extracted", each List.ContainsAny([skill_type], {"extracted"}), type logical}})
+				in
+				  #"Grouped rows"
+
+	annotation PBI_ResultType = Table
+

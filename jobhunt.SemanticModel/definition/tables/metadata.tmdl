@@ -1,0 +1,50 @@
+table metadata
+	lineageTag: 3a0d6c24-a02a-4de0-8408-4a6e4a08c99a
+
+	measure FormattingSnaphotTimeStamp = ```
+			
+					VAR TimeString = MAX(metadata[snapshot_timestamp])
+					RETURN FORMAT(TimeString, "d mmm yyyy ""r."", hh:mm", "pl-PL")
+			```
+		displayFolder: Formatting
+		lineageTag: 168bb96b-5890-492e-b9d3-38f9d3acb5a3
+
+	column offer_count
+		dataType: int64
+		formatString: 0
+		lineageTag: dc1316f0-c9d4-4e82-9787-8f3930c290f5
+		summarizeBy: sum
+		sourceColumn: offer_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column skill_row_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 820e41dd-46da-48fe-a578-f56f58b197c7
+		summarizeBy: sum
+		sourceColumn: skill_row_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column snapshot_timestamp
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 17ee069e-7310-4fc3-9a67-db741a27107f
+		summarizeBy: none
+		sourceColumn: snapshot_timestamp
+
+		annotation SummarizationSetBy = Automatic
+
+	partition metadata = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+				  Source = raw_metadata,
+				  #"Removed other columns" = Table.SelectColumns(Source, {"offer_count", "skill_row_count", "snapshot_timestamp"})
+				in
+				  #"Removed other columns"
+
+	annotation PBI_ResultType = Table
+

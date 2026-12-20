@@ -1,0 +1,30 @@
+table bridge_offer_locations
+	lineageTag: 91925365-240f-4657-91d0-ee999ae13df8
+
+	column offer_id
+		dataType: string
+		lineageTag: 80722daf-6c09-4bf0-839e-dfb48e1d921a
+		summarizeBy: none
+		sourceColumn: offer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column location_key
+		dataType: string
+		lineageTag: 4ce2c963-6fae-429e-97d2-6cff5d7ac967
+		summarizeBy: none
+		sourceColumn: location_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bridge_offer_locations = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+				  Source = stg_offer_locations
+				in
+				  Source
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,174 @@
+DEFINE
+	MEASURE fact_offers[FormattingSalaryEmptyState] =
+		CALCULATE(
+		    VAR Offers = COALESCE( [OfferCount], 0 )
+		    VAR ValidOffers = COALESCE( [ValidSalaryRangeOfferCount], 0 )
+		    RETURN
+		        SWITCH(
+		            TRUE(),
+		            Offers = 0, "Brak ofert dla wybranych filtrów.",
+		            NOT [CanDisplaySalaryStatistics],
+		                "Oferty z pełnymi widełkami: " & FORMAT( ValidOffers, "0" ) & ". Wymagane minimum: " & [MinimumSalarySampleSize] & ".",
+		            ISEMPTY(
+		                FILTER(
+		                    VALUES( dim_skills[skill_name] ),
+		                    NOT ISBLANK( [MedianSalaryMidpoint] )
+		                )
+		            ), "Żadna umiejętność nie spełnia wymaganego minimum (n ≥ " & [MinimumSalarySampleSize] & ")."
+		        ),
+		    REMOVEFILTERS( dim_skills )
+		)
+
+	MEASURE fact_offers[FormattingDemandSubtitle] =
+		IF( [OfferCount] > 0, "Dziesięć najpopularniejszych · liczba unikalnych ofert", "Brak ofert dla wybranych filtrów." )
+
+	MEASURE fact_offers[FormattingSalaryAxisMaximum] =
+		VAR HighestBound = MAXX(
+		    ALL(dim_skills[skill_name]),
+		    [MedianSalaryUpperBound]
+		)
+		RETURN
+		    IF( HighestBound > 0, CEILING( HighestBound * 1.15, 5000 ), 5000 )
+
+	MEASURE fact_offers[FormattingSkillSalaryRange] =
+		VAR MalformedFloatingPoint =
+			IF(
+				[CanDisplaySalaryStatistics],
+				FORMAT( [MedianSalaryLowerBound] / 1000, "0.0", "en-US" )
+					& "–"
+					& FORMAT( [MedianSalaryUpperBound] / 1000, "0.0", "en-US" )
+			)
+		RETURN SUBSTITUTE( MalformedFloatingPoint, ".0", "" )
+
+	MEASURE fact_offers[FormattingSalaryRangeAnchor] =
+		IF( [CanDisplaySalaryStatistics], 3 )
+
+	MEASURE fact_offers[FormattingSampleSizeAnchor] =
+		IF( [CanDisplaySalaryStatistics], 1 )
+
+	MEASURE fact_offers[FormattingRangeHeader] =
+		IF( ISBLANK( [FormattingSalaryEmptyState] ), "tys. PLN", " " )
+
+	MEASURE fact_offers[FormattingCountHeader] =
+		IF( ISBLANK( [FormattingSalaryEmptyState] ), "n", " " )
+
+	MEASURE fact_offers[FormattingScatterSubtitle] =
+		IF( ISBLANK( [FormattingSalaryEmptyState] ), "Każdy punkt to jedna umiejętność. Turkusowe punkty przekraczają obie mediany.", [FormattingSalaryEmptyState] )
+
+	MEASURE fact_offers[FormattingScatterPlotMarkerColor] =
+		VAR EligibleSkills = FILTER(
+			ALLSELECTED(dim_skills[skill_name]),
+			NOT ISBLANK([MedianSalaryMidpoint])
+		)
+		VAR MedianDemand = MEDIANX(EligibleSkills, [OfferCount])
+		VAR MedianSalary = MEDIANX(EligibleSkills, [MedianSalaryMidpoint])
+		RETURN
+			IF(
+				[OfferCount] > MedianDemand && [MedianSalaryMidpoint] > MedianSalary,
+				"#167A91",
+				"#A5BBD2"
+			)
+
+	MEASURE fact_offers[FormattingAxisColor] =
+		IF( ISBLANK( [FormattingSalaryEmptyState] ), "#142438", "#FFFFFF" )
+
+	MEASURE fact_offers[FormattingGridColor] =
+		IF( ISBLANK( [FormattingSalaryEmptyState] ), "#DCE6EF", "#FFFFFF" )
+
+	MEASURE fact_offers[FormattingMedianLineColor] =
+		IF( ISBLANK( [FormattingSalaryEmptyState] ), "#5284AD", "#FFFFFF" )
+
+	MEASURE metadata[FormattingSnaphotTimeStamp] =
+		VAR TimeString = MAX(metadata[snapshot_timestamp])
+		RETURN FORMAT(TimeString, "d mmm yyyy ""r."", hh:mm", "pl-PL")
+
+	MEASURE fact_offers[FormattingSelectedSkill] =
+		SELECTEDVALUE( dim_skills[skill_name], "Wszystkie umiejętności" )
+
+	MEASURE fact_offers[FormattingCitySubtitle] =
+		IF( [LocalOfferCount] > 0, "Praca stacjonarna i hybrydowa", "Brak ofert stacjonarnych i hybrydowych." )
+
+	MEASURE fact_offers[FormattingLocationEmptyState] =
+		SWITCH(
+		    TRUE(),
+		    COALESCE( [OfferCount], 0 ) = 0, "Brak ofert dla wybranych filtrów.",
+		    NOT [CanDisplaySalaryStatistics],
+		        "Oferty z pełnymi widełkami: " & COALESCE( [ValidSalaryRangeOfferCount], 0 )
+		            & ". Wymagane minimum: " & [MinimumSalarySampleSize] & ".",
+		    ISEMPTY( FILTER( ALL( dim_locations ), NOT ( dim_locations[location_name] IN { "Nieustalona" } ) && [MedianSalaryMidpoint] > 0 ) ),
+		        "Żadna lokalizacja nie spełnia wymaganego minimum (n ≥ " & [MinimumSalarySampleSize] & ")."
+		)
+
+	MEASURE fact_offers[FormattingLocationRangeHeader] =
+		IF( ISBLANK( [FormattingLocationEmptyState] ), "tys. PLN", " " )
+
+	MEASURE fact_offers[FormattingLocationCountHeader] =
+		IF( ISBLANK( [FormattingLocationEmptyState] ), "n", " " )
+
+	MEASURE fact_offers[FormattingLocationSubtitle] =
+		"Miasta i praca zdalna"
+
+	MEASURE fact_offers[FormattingWorkTypeEmptyState] =
+		SWITCH(
+		    TRUE(),
+		    COALESCE( [OfferCount], 0 ) = 0, "Brak ofert dla wybranych filtrów.",
+		    NOT [CanDisplaySalaryStatistics],
+		        "Oferty z pełnymi widełkami: " & COALESCE( [ValidSalaryRangeOfferCount], 0 )
+		            & ". Wymagane minimum: " & [MinimumSalarySampleSize] & ".",
+		    ISEMPTY( FILTER( ALL( dim_work_types ), NOT ( dim_work_types[work_type_name] IN { "Brak danych" } ) && [MedianSalaryMidpoint] > 0 ) ),
+		        "Żadna forma pracy nie spełnia wymaganego minimum (n ≥ " & [MinimumSalarySampleSize] & ")."
+		)
+
+	MEASURE fact_offers[FormattingWorkTypeRangeHeader] =
+		IF( ISBLANK( [FormattingWorkTypeEmptyState] ), "tys. PLN", " " )
+
+	MEASURE fact_offers[FormattingWorkTypeCountHeader] =
+		IF( ISBLANK( [FormattingWorkTypeEmptyState] ), "n", " " )
+
+	MEASURE fact_offers[FormattingSkillAxisMaximum] =
+		VAR ByLocation = MAXX( ALL( dim_locations ), [MedianSalaryUpperBound] )
+		VAR ByWorkType = MAXX( ALL( dim_work_types ), [MedianSalaryUpperBound] )
+		RETURN
+		    MAX( 5000, CEILING( MAX( ByLocation, ByWorkType ) * 1.15, 5000 ) )
+
+	MEASURE fact_offers[FormattingCityTotalAnchor] =
+		IF( [LocalOfferCount] > 0, 1 )
+
+	MEASURE fact_offers[FormattingCityOffice] =
+		COALESCE( [OfficeOfferCount], 0 )
+
+	MEASURE fact_offers[FormattingCityHybrid] =
+		COALESCE( [HybridOfferCount], 0 )
+
+	MEASURE fact_offers[FormattingDemandCountAnchor] =
+		IF( [OfferCount] > 0, 1 )
+
+    MEASURE fact_offers[FormattingCompanionAnchor] =
+        IF( [OfferCount] > 0, 1 )
+
+    MEASURE fact_offers[FormattingPairMessage] =
+        VAR BaseSkill = CALCULATE( SELECTEDVALUE(base_skills[skill_name]), REMOVEFILTERS(dim_skills) )
+        VAR Candidates =
+            FILTER(
+                ALLSELECTED(dim_skills[skill_name]),
+                NOT ISBLANK(dim_skills[skill_name]) &&
+                dim_skills[skill_name] <> BaseSkill &&
+                [MedianSalaryMidpoint] > 0
+            )
+        VAR Ranked = TOPN( 1, Candidates, [MedianSalaryMidpoint], DESC, dim_skills[skill_name], ASC )
+        RETURN SWITCH(
+            TRUE(),
+            [OfferCount] = 0, "Brak ofert dla wybranych filtrów.",
+            NOT [CanDisplaySalaryStatistics], [FormattingSalaryEmptyState],
+            ISEMPTY(Ranked), "Żadna para nie spełnia wymaganego minimum (n ≥ " & [MinimumSalarySampleSize] & ").",
+            " "
+        )
+
+    MEASURE fact_offers[FormattingCompanionSubtitle] =
+        IF( [MostFrequentCompanionCount] > 0, "Odsetek ofert, w których występuje także dana umiejętność", IF( [OfferCount] > 0, "Brak dodatkowych umiejętności w ofertach.", "Brak ofert dla wybranych filtrów." ) )
+
+    MEASURE fact_offers[FormattingPairRangeHeader] =
+        IF( [FormattingPairMessage] = " ", "tys. PLN", " " )
+
+    MEASURE fact_offers[FormattingPairCountHeader] =
+        IF( [FormattingPairMessage] = " ", "n", " " )

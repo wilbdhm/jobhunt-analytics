@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "507e2191e459a6c7fb14",
+  "position": {
+    "x": 20,
+    "y": 739,
+    "width": 695,
+    "height": 285,
+    "z": 5000,
+    "tabOrder": 5000
+  },
+  "visualGroup": {
+    "displayName": "ContractDemand",
+    "groupMode": "ScaleMode",
+    "objects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

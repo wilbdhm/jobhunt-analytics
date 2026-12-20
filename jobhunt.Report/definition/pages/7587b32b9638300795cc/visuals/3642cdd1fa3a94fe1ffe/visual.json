@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "3642cdd1fa3a94fe1ffe",
+  "position": {
+    "x": 20,
+    "y": 380,
+    "width": 695,
+    "height": 358,
+    "z": 3000,
+    "tabOrder": 3000
+  },
+  "visualGroup": {
+    "displayName": "LocationSalary",
+    "groupMode": "ScaleMode",
+    "objects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

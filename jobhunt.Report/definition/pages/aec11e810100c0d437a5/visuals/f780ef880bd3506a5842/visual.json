@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "f780ef880bd3506a5842",
+  "position": {
+    "x": 20,
+    "y": 380,
+    "z": 10001,
+    "height": 280,
+    "width": 695,
+    "tabOrder": 9000
+  },
+  "visualGroup": {
+    "displayName": "FiveHighestPaySkillsChart",
+    "groupMode": "ScaleMode",
+    "objects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

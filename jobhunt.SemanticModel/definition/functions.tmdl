@@ -1,0 +1,11 @@
+function fnGeneratePlural = ```
+		
+				(MainWordPart : SCALAR STRING VAL, Cardinality : SCALAR INT64 VAL) =>
+					MainWordPart & SWITCH( TRUE(),
+						Cardinality = 1, "a",
+						Cardinality IN { 2, 3, 4 }, "e",
+						"ych"
+					)
+		```
+	lineageTag: 4ecf4486-e4aa-42ca-ad27-69f21902024f
+

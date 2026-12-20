@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "8b8d70401bb21be96a05",
+  "position": {
+    "x": 725,
+    "y": 380,
+    "z": 10001,
+    "height": 644,
+    "width": 695,
+    "tabOrder": 9000
+  },
+  "visualGroup": {
+    "displayName": "PairSalary",
+    "groupMode": "ScaleMode",
+    "objects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

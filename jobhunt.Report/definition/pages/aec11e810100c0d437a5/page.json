@@ -1,0 +1,120 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "aec11e810100c0d437a5",
+  "displayName": "Ranking umiejętności",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1440,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "b8779f904961c012e018",
+      "target": "086b62033c0ec04cd562",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "270e3380c1447787dc82",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "35c99c080c7cb7da6120",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "47c49e0616cbdbe50b0b",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "582c527179180ed01a07",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "74c0b51c22bbbd7333b0",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "8d467dd5eab540022414",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "957cf15f7458d84824c0",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "9e9b73754cb2a5e50104",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "d2e8b7052c65136d19a1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "8d467dd5eab540022414",
+      "target": "5814ebc2d23d803bdba4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "5814ebc2d23d803bdba4",
+      "target": "8d467dd5eab540022414",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "5814ebc2d23d803bdba4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "086b62033c0ec04cd562",
+      "target": "1da9f1411a9ae3bf478d",
+      "type": "NoFilter"
+    },
+    {
+      "source": "1da9f1411a9ae3bf478d",
+      "target": "086b62033c0ec04cd562",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "1da9f1411a9ae3bf478d",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b8779f904961c012e018",
+      "target": "c23f6175621451cb5f91",
+      "type": "NoFilter"
+    },
+    {
+      "source": "582c527179180ed01a07",
+      "target": "c23f6175621451cb5f91",
+      "type": "NoFilter"
+    },
+    {
+      "source": "c23f6175621451cb5f91",
+      "target": "582c527179180ed01a07",
+      "type": "NoFilter"
+    }
+  ]
+}

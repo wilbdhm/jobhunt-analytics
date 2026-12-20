@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "420294ca5c1059a8b83e",
+  "position": {
+    "x": 725,
+    "y": 380,
+    "width": 695,
+    "height": 358,
+    "z": 4000,
+    "tabOrder": 4000
+  },
+  "visualGroup": {
+    "displayName": "CityDemand",
+    "groupMode": "ScaleMode",
+    "objects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

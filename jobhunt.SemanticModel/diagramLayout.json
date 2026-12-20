@@ -1,0 +1,152 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 189.81013220620378,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 1211.7828840006064,
+            "y": 25
+          },
+          "nodeIndex": "metadata",
+          "nodeLineageTag": "3a0d6c24-a02a-4de0-8408-4a6e4a08c99a",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 56.383166958305083,
+            "y": 0
+          },
+          "nodeIndex": "dim_contracts",
+          "nodeLineageTag": "6f85ff13-6c96-410d-9184-1df0b2ad8a5f",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 340.56005519303511,
+            "y": 0
+          },
+          "nodeIndex": "dim_seniorities",
+          "nodeLineageTag": "81c5d82b-4ddf-44ca-8a22-c051172ab171",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 624.458479590961,
+            "y": 0
+          },
+          "nodeIndex": "dim_work_types",
+          "nodeLineageTag": "b0e88f01-1b9e-4a30-ad59-6bede4e69d05",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 319.30285599789238,
+            "y": 506.06161854701611
+          },
+          "nodeIndex": "bridge_offer_locations",
+          "nodeLineageTag": "91925365-240f-4657-91d0-ee999ae13df8",
+          "size": {
+            "height": 145,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 579.086215082676,
+            "y": 260.08830812297793
+          },
+          "nodeIndex": "fact_offers",
+          "nodeLineageTag": "f18c53a3-5b60-4571-aa73-ae097351ffaf",
+          "size": {
+            "height": 266.85531114631169,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 0,
+            "y": 469.36839904666653
+          },
+          "nodeIndex": "dim_locations",
+          "nodeLineageTag": "833a514e-4cb9-4218-a6d3-b1096fc8ab7a",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 875.70413999723758,
+            "y": 496.68770464214452
+          },
+          "nodeIndex": "bridge_offer_skills",
+          "nodeLineageTag": "84feb891-3286-4051-9e81-e3e5df20aaad",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 916.0154917137977,
+            "y": 273.05461825391836
+          },
+          "nodeIndex": "dim_skills",
+          "nodeLineageTag": "acd95c14-ee7f-466b-8f75-ee6cdbc58975",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1495.7828840006064,
+            "y": 272.34385232107229
+          },
+          "nodeIndex": "base_skills",
+          "nodeLineageTag": "68d4339f-5e1c-4127-ad47-ef49393ee716",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 79.553182037699827,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

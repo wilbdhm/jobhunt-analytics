@@ -1,0 +1,221 @@
+expression RootPath = "C:\Users\virtual\desktop\jobhunt\" meta [IsParameterQuery = true, IsParameterQueryRequired = false, Type = type text]
+	lineageTag: 5dd66556-ddb1-4a1d-a4fc-f415a9e00726
+
+	annotation PBI_ResultType = Text
+
+expression raw_offers =
+		let
+		  Source = Parquet.Document(File.Contents(RootPath & "source_data/offers.parquet"))
+		in
+		  Source
+	lineageTag: e923b6d5-1dfa-47d6-a2d7-4d666ef3d59a
+	queryGroup: Bronze
+
+	annotation PBI_ResultType = Table
+
+expression raw_technologies =
+		let
+		  Source = Parquet.Document(File.Contents(RootPath & "source_data/offer_technologies.parquet"))
+		in
+		  Source
+	lineageTag: da93033e-1f51-4ffd-a4c3-190c29631f1d
+	queryGroup: Bronze
+
+	annotation PBI_ResultType = Table
+
+expression fnTrimAllTextCols =
+		(inputTable as table) as table =>
+		  let
+		    Source = inputTable,
+		    TextualColumnNames = List.Buffer(Table.ColumnsOfType(Source, {type nullable text})),
+		    Trimmed = Table.TransformColumns(
+		      Source,
+		      List.Zip(
+		        {
+		          TextualColumnNames,
+		          List.Repeat({ Text.Trim }, List.Count(TextualColumnNames)),
+		          List.Repeat({ type nullable text }, List.Count(TextualColumnNames))
+		        }
+		      )
+		    )
+		  in
+		    Trimmed
+	lineageTag: 904eabc8-2901-4381-a16b-acb531ee6269
+	queryGroup: Functions
+
+	annotation PBI_ResultType = Function
+
+expression stg_offers =
+		let
+		  Source = raw_offers,
+		  Trimmed = fnTrimAllTextCols(Source),
+		  #"Added custom" = Table.TransformColumnTypes(Table.AddColumn(Trimmed, "contract_cleaned", each
+		      if [contract] = null or [contract] = "" or [contract] = "unknown" then "unknown"
+		      else if [contract] = "internship" and [seniority] <> "junior" then "unknown"
+		      else if List.Contains({"b2b", "permanent", "mandate_contract", "internship"}, [contract]) then [contract]
+		      else "other"), {{"contract_cleaned", type text}}),
+		  #"Reordered columns" = Table.ReorderColumns(#"Added custom", {"canonical_offer_id", "title", "company", "normalized_company_name", "location", "contract", "contract_cleaned", "work_type", "seniority", "monthly_pln_min", "monthly_pln_max"}),
+		  #"Removed columns" = Table.RemoveColumns(#"Reordered columns", {"contract"}),
+		  #"Renamed columns" = Table.RenameColumns(#"Removed columns", {{"contract_cleaned", "contract"}}),
+		  #"Replaced value 1" = Table.ReplaceValue(#"Renamed columns", null, "unknown", Replacer.ReplaceValue, {"work_type", "seniority"}),
+		  #"Renamed columns 1" = Table.RenameColumns(#"Replaced value 1", {{"canonical_offer_id", "offer_id"}, {"contract", "contract_key"}, {"work_type", "work_type_key"}, {"seniority", "seniority_key"}}),
+		  #"Added custom 1" = Table.TransformColumnTypes(Table.AddColumn(#"Renamed columns 1", "has_valid_salary", each [monthly_pln_min] <> null
+		and [monthly_pln_max] <> null
+		and [monthly_pln_min] > 0
+		and [monthly_pln_max] >= [monthly_pln_min]), {{"has_valid_salary", type logical}})
+		in
+		  #"Added custom 1"
+	lineageTag: 30068774-20f5-4233-83a3-1825ed7c7229
+	queryGroup: Silver
+
+	annotation PBI_ResultType = Table
+
+expression fnNormaliseSkill =
+		(value as nullable text) as nullable text =>
+		let
+		    Parts = Text.SplitAny(value ?? "", " #(tab)"),
+		    Joined = Text.Combine(List.Select(Parts, each _ <> ""), " "),
+		    Clean = Text.Replace(Text.Replace(Text.Replace(Joined, " /", "/"), "/ ", "/"), "/", " / "),
+		    Allowed = "QWERTYUIOPASDFGHJKLZXCVBNMĘÓĄŚŁŻŹĆqwertyuiopasdfghjklzxcvbnmęóąśłżźć0123456789(",
+		    Result =
+		        if Clean = "" then null
+		        else if Text.Contains(Allowed, Text.Start(Clean, 1)) then Clean
+		        else if Text.StartsWith(Clean, ".NET", Comparer.OrdinalIgnoreCase) then Clean
+		        else if Text.Length(Clean) < 2 then null
+		        else if Text.At(Clean, 1) = " " then Text.Range(Clean, 2)
+		        else Text.Range(Clean, 1)
+		in
+		    Result
+	lineageTag: 4f8189cd-70f8-47dc-bc67-076a8fde61a7
+	queryGroup: Functions
+
+	annotation PBI_ResultType = Function
+
+expression raw_skill_lookups =
+		let
+		  Source = File.Contents(RootPath & "reference_data/skill_lookup.csv.gz"),
+		  Uncompressed = Binary.Decompress(Source, Compression.GZip),
+		  #"Parse CSV" = Csv.Document(Uncompressed),
+		  #"Promoted headers" = Table.PromoteHeaders(#"Parse CSV", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"skill_key", type text}, {"canonical_skill", type text}, {"mapping_status", type text}, {"offer_count", Int64.Type}, {"mention_count", Int64.Type}, {"note", type text}}, "en-US")
+		in
+		  #"Changed column type"
+	lineageTag: 576543fb-8431-4b63-b874-cbdf19e08fd8
+	queryGroup: Bronze
+
+	annotation PBI_ResultType = Table
+
+expression stg_skill_mappings =
+		let
+		  Source = Table.SelectColumns(raw_skill_lookups, {"skill_key", "mapping_status", "canonical_skill", "note"}),
+		  Trimmed = fnTrimAllTextCols(Source),
+		  Checked =
+		    if Table.RowCount(Table.Distinct(Trimmed, {"skill_key"})) = Table.RowCount(Trimmed)
+		      then Trimmed
+		    else error "Duplicate skill_key in the skill dictionary. Resolve the conflicting rows."
+		in
+		  Checked
+	lineageTag: a277ea94-da7e-435b-8978-5c4b7c328b62
+	queryGroup: Silver
+
+	annotation PBI_ResultType = Table
+
+expression qa_stg_skill_mappings =
+		let
+		  Source = stg_offer_skills,
+		  // Include absent mappings, review/compound entries and empty mapped names still in use.
+		  NeedsReview = Table.SelectRows(Source, each
+		    [mapping_status] <> "mapped" or [canonical_skill] = null or [canonical_skill] = ""),
+		  #"Grouped rows" = Table.Group(NeedsReview, {"lookup_key", "mapping_status"}, {{"offer_count", each List.Count(List.Distinct([offer_id])), Int64.Type}}),
+		  Ranked = Table.Sort(#"Grouped rows", {{"offer_count",Order.Descending},{"lookup_key",Order.Ascending}})
+		in
+		  Ranked
+	lineageTag: 7ee1d271-64ac-487a-bf33-911629db1336
+	queryGroup: 'Data quality'
+
+	annotation PBI_ResultType = Table
+
+expression raw_metadata =
+		let
+		  Source = File.Contents(RootPath & "source_data/report.json"),
+		  #"Load JSON" = Json.Document(Source),
+		  Custom = Table.FromList({#"Load JSON"}, each {_}),
+		  #"Expanded Column1" = Table.ExpandRecordColumn(Custom, "Column1", {"source", "offer_count", "skill_row_count", "snapshot_timestamp"}, {"source", "offer_count", "skill_row_count", "snapshot_timestamp"}),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Expanded Column1", {{"snapshot_timestamp", type datetimezone}, {"skill_row_count", Int64.Type}, {"offer_count", Int64.Type}, {"source", type text}})
+		in
+		  #"Changed column type"
+	lineageTag: a4fa048d-e563-4952-b0c9-ec3d12ceb751
+	queryGroup: Bronze
+
+	annotation PBI_ResultType = Table
+
+expression raw_location_lookups =
+		let
+		  Source = File.Contents(RootPath & "reference_data/location_lookup.csv.gz"),
+		  Uncompressed = Binary.Decompress(Source, Compression.GZip),
+		  #"Parse CSV" = Csv.Document(Uncompressed),
+		  #"Promoted headers" = Table.PromoteHeaders(#"Parse CSV", [PromoteAllScalars = true])
+		in
+		  #"Promoted headers"
+	lineageTag: a54c7b56-2e35-48de-a52a-2476c3b45d7e
+	queryGroup: Bronze
+
+	annotation PBI_ResultType = Table
+
+expression stg_offer_locations =
+		let
+		  Source = stg_offers,
+		  #"Removed other columns" = Table.SelectColumns(Source, {"offer_id", "work_type_key"}),
+		  #"Filtered rows" = Table.SelectRows(#"Removed other columns", each ([work_type_key] = "remote")),
+		  #"Added custom" = Table.AddColumn(#"Filtered rows", "location_key", each "REMOTE"),
+		  #"Removed columns 1" = Table.RemoveColumns(#"Added custom", {"work_type_key"}),
+		  #"Source (again)" = Table.SelectColumns(Source, {"offer_id", "location", "work_type_key"}),
+		  #"Filtered rows 1" = Table.SelectRows(#"Source (again)", each ([work_type_key] <> "remote")),
+		  #"Removed columns 2" = Table.RemoveColumns(#"Filtered rows 1", {"work_type_key"}),
+		  #"Merged queries" = Table.NestedJoin(#"Removed columns 2", {"location"}, raw_location_lookups, {"location"}, "raw_location_lookups", JoinKind.LeftOuter),
+		  #"Expanded raw_location_lookups" = Table.ExpandTableColumn(#"Merged queries", "raw_location_lookups", {"location_key"}, {"location_key"}),
+		  #"Removed columns" = Table.RemoveColumns(#"Expanded raw_location_lookups", {"location"}),
+		  #"Replaced value" = Table.ReplaceValue(#"Removed columns", null, "UNKNOWN", Replacer.ReplaceValue, {"location_key"}),
+		  #"Combined tables" = Table.Combine({ #"Removed columns 1", #"Replaced value" }),
+		  #"Removed duplicates" = Table.Distinct(#"Combined tables")
+		in
+		  #"Removed duplicates"
+	lineageTag: e6859fa4-550a-4386-bba3-912f57710325
+	queryGroup: Silver
+
+	annotation PBI_ResultType = Table
+
+expression stg_offer_skills =
+		let
+		  Source = Table.SelectColumns(raw_technologies, {"canonical_offer_id", "technology", "skill_type"}),
+		  Trimmed = fnTrimAllTextCols(Source),
+		  Renamed = Table.RenameColumns(Trimmed, {{"canonical_offer_id", "offer_id"}}),
+		  Normalised = Table.AddColumn(Renamed, "lookup_key", each Text.Upper(fnNormaliseSkill([technology]), "en-US"), type nullable text),
+		  IsExperience = (key as text) as logical =>
+		    let
+		      IsCandidate =
+		        Text.Contains("0123456789", Text.Start(key, 1))
+		        or Text.StartsWith(key, "MINIMUM")
+		        or Text.Contains(key, "DOŚWIADCZENIA")
+		        or Text.Contains(key, "DOSWIADCZENIA"),
+		      ContainsTimeUnit =
+		        List.ContainsAny(
+		          Text.Split(key, " "),
+		          {"YEAR", "YEARS", "LAT", "LATA", "ROK"}
+		        )
+		    in IsCandidate and ContainsTimeUnit,
+		  Kept = Table.SelectRows(Normalised, each [lookup_key] <> null and [lookup_key] <> "" and not IsExperience([lookup_key])),
+		  Joined = Table.NestedJoin(Kept, {"lookup_key"}, stg_skill_mappings, {"skill_key"}, "Matches", JoinKind.LeftOuter),
+		  Expanded = Table.ExpandTableColumn(Joined, "Matches", {"canonical_skill", "mapping_status"}),
+		  Included = Table.SelectRows(Expanded, each [mapping_status] <> "exclude"),
+		  Named = Table.AddColumn(Included, "skill_name", each
+		    if [mapping_status] = "mapped" and [canonical_skill] <> null and [canonical_skill] <> ""
+		    then [canonical_skill] else [lookup_key], type text),
+		  Keyed = Table.AddColumn(Named, "skill_key", each Text.Upper([skill_name], "en-US"), type text)
+		in
+		  Keyed
+	lineageTag: bed4687b-c076-49df-ba0d-bb2b36d22b7c
+	queryGroup: Silver
+
+	annotation PBI_ResultType = Table
+

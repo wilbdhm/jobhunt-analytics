@@ -1,0 +1,74 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "d47626aa538a2a13f114",
+  "position": {
+    "x": 12,
+    "y": 60,
+    "width": 510,
+    "height": 34,
+    "z": 4000,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "■ ",
+                    "textStyle": {
+                      "color": "#A5BBD2",
+                      "fontSize": "11pt"
+                    }
+                  },
+                  {
+                    "value": "Stacjonarna     ",
+                    "textStyle": {
+                      "color": "#637286",
+                      "fontSize": "11pt"
+                    }
+                  },
+                  {
+                    "value": "■ ",
+                    "textStyle": {
+                      "color": "#5284AD",
+                      "fontSize": "11pt"
+                    }
+                  },
+                  {
+                    "value": "Hybrydowa",
+                    "textStyle": {
+                      "color": "#637286",
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'PageSubtitle'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "parentGroupName": "420294ca5c1059a8b83e"
+}

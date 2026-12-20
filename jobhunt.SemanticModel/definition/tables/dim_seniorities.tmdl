@@ -1,0 +1,58 @@
+table dim_seniorities
+	lineageTag: 81c5d82b-4ddf-44ca-8a22-c051172ab171
+
+	column seniority_key
+		dataType: string
+		lineageTag: 2ef0f113-650e-4b20-b614-2ec597c29f60
+		summarizeBy: none
+		sourceColumn: seniority_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column seniority_name
+		dataType: string
+		lineageTag: 872071a5-4206-43b3-b9ba-fcc121e73208
+		summarizeBy: none
+		sourceColumn: seniority_name
+		sortByColumn: sort_order
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1917a0a3-d232-4a03-9f46-da5369e60fdb
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		changedProperty = SortByColumn
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_seniorities = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+				  Source = #table(
+				    type table[seniority_key = Text.Type, seniority_name = Text.Type],
+				    {
+				//      {"intern", "Stażysta"},
+				      {"junior", "Junior"},
+				      {"regular", "Mid"},
+				      {"senior", "Senior"},
+				      {"lead", "Lead"},
+				      {"unknown", "Brak danych"}
+				    }
+				),
+				  #"Added index" = Table.AddIndexColumn(Source, "sort_order", 1, 1, Int64.Type)
+				in
+				  #"Added index"
+
+	annotation PBI_ResultType = Table
+

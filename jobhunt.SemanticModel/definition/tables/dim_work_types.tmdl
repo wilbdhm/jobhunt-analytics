@@ -1,0 +1,59 @@
+table dim_work_types
+	lineageTag: b0e88f01-1b9e-4a30-ad59-6bede4e69d05
+
+	column work_type_key
+		dataType: string
+		lineageTag: 254dbf6c-ccee-4b2d-88aa-055e9bd25a1e
+		summarizeBy: none
+		sourceColumn: work_type_key
+		sortByColumn: sort_order
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column work_type_name
+		dataType: string
+		lineageTag: 24052e85-1365-4702-9b33-c586411c7785
+		summarizeBy: none
+		sourceColumn: work_type_name
+		sortByColumn: sort_order
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: abb07821-4ccf-43e5-a1d4-05348a2fc146
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		changedProperty = IsHidden
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_work_types = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+				  Source = #table(
+				    type table[work_type_key = Text.Type, work_type_name = Text.Type],
+				    {
+				      {"office", "Stacjonarna"},
+				      {"hybrid", "Hybrydowa"},
+				      {"remote", "Zdalna"},
+				      {"unknown", "Brak danych"}
+				    }
+				),
+				  #"Added index" = Table.AddIndexColumn(Source, "sort_order", 1, 1, Int64.Type)
+				in
+				  #"Added index"
+
+	annotation PBI_ResultType = Table
+

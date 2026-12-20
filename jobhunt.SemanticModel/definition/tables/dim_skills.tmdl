@@ -1,0 +1,39 @@
+table dim_skills
+	lineageTag: acd95c14-ee7f-466b-8f75-ee6cdbc58975
+
+	column skill_key
+		dataType: string
+		lineageTag: b772230a-c694-4487-bc59-f426952bdfcb
+		summarizeBy: none
+		sourceColumn: skill_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column skill_name
+		dataType: string
+		lineageTag: 0b1d1c92-8c6a-4b1b-a1e8-b89e7e59d996
+		summarizeBy: none
+		sourceColumn: skill_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_skills = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+				  Source = stg_offer_skills,
+				  #"Removed other columns" = Table.SelectColumns(Source, {"skill_key", "skill_name", "mapping_status"}),
+				  #"Removed duplicates" = Table.Distinct(#"Removed other columns"),
+				  #"Grouped rows" = Table.Group(#"Removed duplicates", {"skill_key"}, {{"skill_name",
+				    (rows) =>
+				      let
+				        PreferredBecauseMapped = Table.SelectRows(rows, each [mapping_status] = "mapped")[skill_name]
+				      in
+				        List.Min(PreferredBecauseMapped, null) ?? List.Min(rows[skill_name]),
+				    type text}})
+				in
+				  #"Grouped rows"
+
+	annotation PBI_ResultType = Table
+
